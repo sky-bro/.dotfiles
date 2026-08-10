@@ -1,0 +1,2 @@
+# Private host definitions stay on this machine. See docs/SSH.md.
+Include ~/.ssh/dotfiles-hosts.conf
