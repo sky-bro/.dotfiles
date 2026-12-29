@@ -18,7 +18,65 @@ import time
 
 
 APP_DIR = Path.home() / 'Library/Application Support/io.github.clash-verge-rev.clash-verge-rev'
-NETWORKS = ['192.0.2.0/24', '198.51.100.0/24', '100.64.0.0/10', 'fd7a:115c:a1e0::/48']
+PROFILE = Path.home() / '.config/dotfiles/tailscale.json'
+TAILNET = ['100.64.0.0/10', 'fd7a:115c:a1e0::/48']
+
+
+def load_profile(path):
+    if path.is_symlink() or not path.is_file():
+        raise RuntimeError('Create ~/.config/dotfiles/tailscale.json as described in docs/TAILSCALE.md.')
+    if path.stat().st_uid != os.getuid() or path.stat().st_mode & 0o077:
+        raise RuntimeError('Restrict tailscale.json permissions to 0600.')
+    try:
+        cfg = json.loads(path.read_text())
+        label = r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?'
+        for key in ('device', 'state', 'peer'):
+            if not re.fullmatch(label, cfg[key]):
+                raise ValueError
+        for key in ('domain', 'host'):
+            if not re.fullmatch(label + r'(?:\.' + label + ')+', cfg[key]):
+                raise ValueError
+        if not cfg['host'].endswith('.' + cfg['domain']):
+            raise ValueError
+        for key in ('networks', 'targets'):
+            if not isinstance(cfg[key], list) or not all(isinstance(v, str) for v in cfg[key]):
+                raise ValueError
+        if not all(isinstance(cfg[key], str) for key in ('dns', 'peer_ip')):
+            raise ValueError
+        nets = [ipaddress.IPv4Network(n) for n in cfg['networks']]
+        if not nets or any(n.prefixlen == 0 for n in nets) or len(nets) != len(cfg['targets']):
+            raise ValueError
+        for target, net in zip(cfg['targets'], nets):
+            if ipaddress.IPv4Address(target) not in net:
+                raise ValueError
+        if not any(ipaddress.IPv4Address(cfg['dns']) in n for n in nets):
+            raise ValueError
+        if ipaddress.IPv4Address(cfg['peer_ip']) not in ipaddress.ip_network(TAILNET[0]):
+            raise ValueError
+        return cfg
+    except (ValueError, TypeError, KeyError):
+        raise RuntimeError('Invalid local Tailscale profile. See example.json.') from None
+
+
+def profile():
+    return load_profile(PROFILE)
+
+
+def route_targets():
+    cfg = profile()
+    return [cfg['dns'], *cfg['targets']]
+
+
+def template_text(name):
+    cfg = profile()
+    text = Path(__file__).resolve().with_name(name).read_text()
+    for key, value in [('DOMAIN', cfg['domain']), ('DNS', cfg['dns']),
+                       ('NETWORKS', cfg['networks'] + TAILNET), ('DEVICE', cfg['device']),
+                       ('STATE', './' + cfg['state'])]:
+        text = text.replace('"__' + key + '__"', json.dumps(value))
+    return text
+
+
 LAN = 'TAILSCALE-LAN'
 BEGIN = '// BEGIN dotfiles tailscale-travel (managed)'
 END = '// END dotfiles tailscale-travel (managed)'
@@ -112,6 +170,10 @@ def tailscale_identity(status):
 
 
 def configure(config, interface, suffix):
+    cfg = profile()
+    networks = cfg['networks'] + TAILNET
+    domain = cfg['domain']
+    resolver = cfg['dns']
     result = copy.deepcopy(config)
     dns = result.setdefault('dns', {})
     if dns.get('fake-ip-filter-mode', 'blacklist') != 'blacklist':
@@ -119,15 +181,15 @@ def configure(config, interface, suffix):
     result['proxies'] = [p for p in result.get('proxies', []) if p.get('name') != LAN]
     result['proxies'].append({'name': LAN, 'type': 'direct', 'interface-name': interface})
     tun = result.setdefault('tun', {})
-    tun['route-exclude-address'] = list(dict.fromkeys(tun.get('route-exclude-address', []) + NETWORKS))
+    tun['route-exclude-address'] = list(dict.fromkeys(tun.get('route-exclude-address', []) + networks))
     dns['fake-ip-filter'] = list(dict.fromkeys(
-        dns.get('fake-ip-filter', ['*.lan', '*.local', '*.arpa']) + ['+.home.example', f'+.{suffix}']))
+        dns.get('fake-ip-filter', ['*.lan', '*.local', '*.arpa']) + [f'+.{domain}', f'+.{suffix}']))
     dns.setdefault('nameserver-policy', {}).update({
-        '+.home.example': f'udp://192.0.2.2:53#{LAN}',
+        f'+.{domain}': f'udp://{resolver}:53#{LAN}',
         f'+.{suffix}': f'udp://100.100.100.100:53#{LAN}',
     })
-    rules = [f'DOMAIN-SUFFIX,home.example,{LAN}', f'DOMAIN-SUFFIX,{suffix},{LAN}']
-    rules += [f'{"IP-CIDR6" if ":" in net else "IP-CIDR"},{net},{LAN},no-resolve' for net in NETWORKS]
+    rules = [f'DOMAIN-SUFFIX,{domain},{LAN}', f'DOMAIN-SUFFIX,{suffix},{LAN}']
+    rules += [f'{"IP-CIDR6" if ":" in net else "IP-CIDR"},{net},{LAN},no-resolve' for net in networks]
     result['rules'] = rules + [r for r in result.get('rules', []) if r not in rules]
     return result
 
@@ -140,7 +202,7 @@ def live_settings(config, running):
     return result
 
 
-def extension(existing, interface, suffix):
+def extension(existing, interface, suffix, template_name="clash-verge.js"):
     if BEGIN in existing or END in existing:
         pattern = rf'\n?{re.escape(BEGIN)}\n.*?\n{re.escape(END)}\n?'
         existing, count = re.subn(pattern, '', existing, flags=re.DOTALL)
@@ -148,7 +210,7 @@ def extension(existing, interface, suffix):
             raise RuntimeError('Unrecognized managed script markers; inspect Script.js manually.')
     if not re.search(r'\bfunction\s+main\s*\(', existing):
         raise RuntimeError('Global Script.js must define function main(config).')
-    template = Path(__file__).resolve().with_name('clash-verge.js').read_text()
+    template = template_text(template_name)
     generated = template.replace('"__TAILSCALE_INTERFACE__"', json.dumps(interface)).replace(
         '"__MAGIC_DNS_SUFFIX__"', json.dumps(suffix))
     # Run the user's existing main first, then apply our overlay. A later run
@@ -187,30 +249,33 @@ def restore_routes(executable, interface):
         subprocess.run([executable, 'set', '--accept-routes=true'], capture_output=True, timeout=15)
         raise
     for _ in range(10):
-        if all(interface_for(ip) == interface for ip in ['192.0.2.2', '192.0.2.248', '198.51.100.1']):
+        if all(interface_for(ip) == interface for ip in route_targets()):
             return
         time.sleep(0.3)
     raise RuntimeError('Home subnet routes were not installed; check route approval in Tailscale admin.')
 
 
 def verify(port):
+    cfg = profile()
+    host = cfg['host']
+    expected = cfg['targets'][0]
     failed = []
     jobs = [
-        ('Home DNS', ['dig', '+time=4', '+tries=1', '+short', '@192.0.2.2', 'flame.nas.home.example']),
-        ('Split DNS', ['dig', '+time=4', '+tries=1', '+short', '@100.100.100.100', 'flame.nas.home.example']),
+        ('Home DNS', ['dig', '+time=4', '+tries=1', '+short', '@' + cfg['dns'], host]),
+        ('Split DNS', ['dig', '+time=4', '+tries=1', '+short', '@100.100.100.100', host]),
     ]
     for label, cmd in jobs:
         try:
             output = command(cmd)
-            if '192.0.2.248' not in output.split():
+            if expected not in output.split():
                 raise RuntimeError('unexpected DNS answer')
-            print(f'OK {label}: 192.0.2.248')
+            print(f'OK {label}')
         except (RuntimeError, subprocess.TimeoutExpired):
             failed.append(label)
             print(f'FAIL {label}')
     for label, url, proxy in [
-        ('Home HTTPS direct', 'https://flame.nas.home.example/', False),
-        ('Home HTTPS via Clash', 'https://flame.nas.home.example/', True),
+        ('Home HTTPS direct', f'https://{host}/', False),
+        ('Home HTTPS via Clash', f'https://{host}/', True),
         ('Public HTTPS via Clash', 'https://www.google.com/', True),
     ]:
         cmd = ['curl', '-sS', '-L', '-o', '/dev/null', '-w', '%{http_code}',
@@ -231,6 +296,7 @@ def verify(port):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true', help='Read-only inspection; do not repair')
+    parser.add_argument('--legacy', action='store_true', help='Switch back to standalone tailscaled')
     args = parser.parse_args()
     if sys.platform != 'darwin':
         parser.error('This command supports macOS with Homebrew Tailscale and Clash Verge Rev.')
@@ -238,10 +304,11 @@ def main():
     if not executable:
         parser.error('Install the Homebrew tailscale formula first.')
     try:
+        profile()  # Validate before changing any network settings.
         # Refuse travel mode on the actual home LAN; leave that route direct.
         local = command(['/sbin/ifconfig'])
         for ip in re.findall(r'^\s*inet\s+(\S+)', local, re.MULTILINE):
-            if any(ipaddress.ip_address(ip) in ipaddress.ip_network(net) for net in NETWORKS[:2]):
+            if any(ipaddress.ip_address(ip) in ipaddress.ip_network(net) for net in profile()['networks']):
                 raise RuntimeError('Connected to the home LAN. Follow the home-mode steps in docs/TAILSCALE.md.')
         source = APP_DIR / 'clash-verge.yaml'
         script_path = APP_DIR / 'profiles/Script.js'
@@ -250,11 +317,14 @@ def main():
         config = read_yaml(source)
         controller = find_controller(config)
         running = controller.request('GET', '/configs')
+        if not args.legacy and any(p.get('name') == LAN and p.get('type') == 'tailscale'
+                                   for p in config.get('proxies', [])):
+            raise RuntimeError('Embedded mode: use embedded.py --check or tailscale-travel --legacy to revert.')
         status = json.loads(command([executable, 'status', '--json']))
         if not args.check:
             command([executable, 'set', '--accept-routes=true', '--accept-dns=true', '--exit-node='])
             if status.get('BackendState') != 'Running':
-                command([executable, 'up', '--timeout=30s'], timeout=35)
+                command([executable, 'up', '--accept-routes=true', '--accept-dns=true', '--exit-node=', '--timeout=30s'], timeout=35)
                 status = json.loads(command([executable, 'status', '--json']))
         if status.get('BackendState') != 'Running':
             raise RuntimeError('Tailscale is stopped or needs login; run tailscale up in your terminal.')
@@ -262,7 +332,7 @@ def main():
         configured_interface = next((p.get('interface-name') for p in config.get('proxies', []) if p.get('name') == LAN), None)
         print(f'Tailscale: {interface}; saved Clash binding: {configured_interface}')
         routes_ok = True
-        for ip in ['192.0.2.2', '192.0.2.248', '198.51.100.1']:
+        for ip in route_targets():
             actual = interface_for(ip)
             routes_ok = routes_ok and actual == interface
             print(f'Route {ip}: {actual}')

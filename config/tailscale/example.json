@@ -1,0 +1,11 @@
+{
+  "device": "travel-laptop",
+  "state": "travel-tailnet",
+  "networks": ["192.0.2.0/24", "198.51.100.0/24"],
+  "domain": "home.example",
+  "dns": "192.0.2.53",
+  "targets": ["192.0.2.10", "198.51.100.1"],
+  "host": "portal.home.example",
+  "peer": "router",
+  "peer_ip": "100.64.0.10"
+}

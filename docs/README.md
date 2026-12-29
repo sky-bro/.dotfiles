@@ -10,7 +10,7 @@
 | Setup | 在同一张清单勾选软件和配置，预览并确认 | [`setup.sh`](../setup.sh)、[`勾选界面`](../config/macos/checklist.py) | [macOS Setup](MACOS-SETUP.md) | — |
 | Kill Window / Swift | 点选卡死窗口、确认所属进程并强制结束；Linux/macOS 共用入口 | [`bin/kill-window.sh`](../bin/kill-window.sh)、[`config/kill-window/`](../config/kill-window/) | [Kill Window](KILL-WINDOW.md) | [Core Graphics](https://developer.apple.com/documentation/coregraphics)、[Swift VS Code](https://github.com/swiftlang/vscode-swift) |
 | Homebrew | macOS 软件包管理、默认与按需安装 | [`Brewfile`](../Brewfile)、[`Brewfile.optional`](../Brewfile.optional) | [软件与配置选择](MACOS-SETUP.md#软件与配置选择) | [Homebrew docs](https://docs.brew.sh/), [Brew Bundle](https://docs.brew.sh/Brew-Bundle-and-Brewfile) |
-| Tailscale / Clash Verge | `tailscale-travel` 一键刷新外出分流、修复家庭路由并验证访问 | [`config/tailscale/`](../config/tailscale/)、`Brewfile.optional` | [Tailscale 与 Clash](TAILSCALE.md) | [Tailscale CLI](https://tailscale.com/docs/reference/tailscale-cli), [Clash Verge docs](https://www.clashverge.dev/) |
+| Tailscale / Clash Verge | 内置分流与独立客户端回退，私网参数仅在本机保存 | [`config/tailscale/`](../config/tailscale/)、`Brewfile.optional` | [Tailscale 与 Clash](TAILSCALE.md) | [Tailscale CLI](https://tailscale.com/docs/reference/tailscale-cli), [Clash Verge docs](https://www.clashverge.dev/) |
 | Zsh | macOS 交互式 shell，以及 Linux 服务器的精简命令建议配置 | [`profiles/macos/zshrc`](../profiles/macos/zshrc)、[`profiles/linux-server/zshrc`](../profiles/linux-server/zshrc) | [Shell](SHELL.md) | [Zsh manual](https://zsh.sourceforge.io/Doc/Release/)、[zsh-autosuggestions](https://github.com/zsh-users/zsh-autosuggestions) |
 | Oh My Zsh | Zsh 插件框架 | setup 自动安装 | [Shell](SHELL.md) | [Oh My Zsh wiki](https://github.com/ohmyzsh/ohmyzsh/wiki) |
 | Powerlevel10k | Shell prompt 与 Nerd Font 图标 | [`profiles/macos/p10k.zsh`](../profiles/macos/p10k.zsh)、`Brewfile` | [Shell](SHELL.md) | [Powerlevel10k](https://github.com/romkatv/powerlevel10k), [Nerd Fonts](https://www.nerdfonts.com/) |
@@ -34,7 +34,7 @@
 | WezTerm | macOS 终端、Gruvbox Light 与字体显示 | [`profiles/macos/wezterm.lua`](../profiles/macos/wezterm.lua)、`Brewfile` | [WezTerm](WEZTERM.md) | [WezTerm configuration](https://wezterm.org/config/files.html) |
 | tmux | 持久终端会话、pane 交换／标记后方向插入、标记当前位置的跨 session/window 移动菜单 | [`.tmux.conf`](../.tmux.conf), [`.tmux.conf.sh`](../.tmux.conf.sh) | [tmux](TMUX.md) | [tmux wiki](https://github.com/tmux/tmux/wiki), [Getting Started](https://github.com/tmux/tmux/wiki/Getting-Started) |
 | GnuPG | 主身份、加密、签名与 SSH 子密钥 | [`.gnupg/`](../.gnupg/) | [GPG 与 SSH](GPG.md), [迁移手册](GPG-MIGRATION.md) | [GnuPG manual](https://gnupg.org/documentation/manuals/gnupg/), [gpg-agent](https://www.gnupg.org/documentation/manuals/gnupg26/gpg-agent.1.html) |
-| OpenSSH | GitHub/OpenWrt 客户端与 macOS Remote Login 服务 | [`config/ssh/config`](../config/ssh/config)、[`config/sshd/`](../config/sshd/) | [SSH](SSH.md) | [Apple Remote Login](https://support.apple.com/guide/mac-help/mchlp1066/mac), [OpenSSH manual pages](https://www.openssh.com/manual.html) |
+| OpenSSH | 客户端别名保存在本机，macOS Remote Login 服务 | [`config/ssh/config`](../config/ssh/config)、[`config/sshd/`](../config/sshd/) | [SSH](SSH.md) | [Apple Remote Login](https://support.apple.com/guide/mac-help/mchlp1066/mac), [OpenSSH manual pages](https://www.openssh.com/manual.html) |
 | Git/GitHub | 代码身份、签名提交与 SSH | `setup.sh` 写入全局 Git 配置 | [Git 与 GitHub](GIT-GITHUB.md) | [Git docs](https://git-scm.com/doc), [GitHub authentication](https://docs.github.com/authentication) |
 
 ## Linux 桌面组件

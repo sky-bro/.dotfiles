@@ -14,10 +14,9 @@ function main(config) {
     ...(config.proxies || []).filter(proxy => proxy.name !== lan),
     {name: lan, type: "direct", "interface-name": tailscaleInterface},
   ];
-  const networks = [
-    "192.0.2.0/24", "198.51.100.0/24", "100.64.0.0/10",
-    "fd7a:115c:a1e0::/48",
-  ];
+  const networks = "__NETWORKS__";
+  const domain = "__DOMAIN__";
+  const resolver = "__DNS__";
   config.tun = config.tun || {};
   config.tun["route-exclude-address"] = [...new Set([
     ...(config.tun["route-exclude-address"] || []), ...networks,
@@ -25,15 +24,15 @@ function main(config) {
   config.dns = config.dns || {};
   config.dns["fake-ip-filter"] = [...new Set([
     ...(config.dns["fake-ip-filter"] || ["*.lan", "*.local", "*.arpa"]),
-    "+.home.example", `+.${magicDomain}`,
+    `+.${domain}`, `+.${magicDomain}`,
   ])];
   config.dns["nameserver-policy"] = {
     ...(config.dns["nameserver-policy"] || {}),
-    "+.home.example": `udp://192.0.2.2:53#${lan}`,
+    [`+.${domain}`]: `udp://${resolver}:53#${lan}`,
     [`+.${magicDomain}`]: `udp://100.100.100.100:53#${lan}`,
   };
   const rules = [
-    `DOMAIN-SUFFIX,home.example,${lan}`,
+    `DOMAIN-SUFFIX,${domain},${lan}`,
     `DOMAIN-SUFFIX,${magicDomain},${lan}`,
     ...networks.map(net => `${net.includes(":") ? "IP-CIDR6" : "IP-CIDR"},${net},${lan},no-resolve`),
   ];

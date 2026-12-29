@@ -1,0 +1,7 @@
+*.json
+!example.json
+*.yaml
+*.yml
+*.state
+*.local.*
+Script.js

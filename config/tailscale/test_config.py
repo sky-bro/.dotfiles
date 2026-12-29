@@ -23,6 +23,30 @@ travel = module('travel.py')
 
 
 class ConfigurationTests(unittest.TestCase):
+    def setUp(self):
+        cfg = json.loads(Path(__file__).with_name('example.json').read_text())
+        self.enterContext(patch.object(travel, 'profile', return_value=cfg))
+        self.enterContext(patch.object(renderer.travel, 'profile', return_value=cfg))
+
+    def test_local_profile(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'profile.json'
+            with self.assertRaises(RuntimeError):
+                travel.load_profile(path)
+            cfg = travel.profile()
+            path.write_text(json.dumps(cfg))
+            path.chmod(0o600)
+            self.assertEqual(travel.load_profile(path), cfg)
+            path.chmod(0o644)
+            with self.assertRaises(RuntimeError):
+                travel.load_profile(path)
+            path.chmod(0o600)
+            for field, value in [('state', '../outside'), ('networks', ['0.0.0.0/0']),
+                                 ('targets', []), ('dns', '203.0.113.1'), ('host', 'test.invalid')]:
+                path.write_text(json.dumps({**cfg, field: value}))
+                with self.assertRaises(RuntimeError):
+                    travel.load_profile(path)
+
     def test_travel_preserves_custom_configuration_and_is_idempotent(self):
         original = {'proxies': [{'name': 'my-proxy', 'type': 'direct'},
                                 {'name': 'TAILSCALE-LAN', 'type': 'direct', 'interface-name': 'utun7'}],
