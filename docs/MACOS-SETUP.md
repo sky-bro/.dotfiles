@@ -115,7 +115,11 @@ Stats 可用 `--with stats` 安装，用于在菜单栏常驻显示实时上传�
 由应用自身管理，不由 setup 写入未承诺稳定的内部 defaults 键；首次配置与
 验证方式见 [Stats 手册](STATS.md)。
 
-Tailscale 与 Clash Verge Rev 可用 `--with tailscale --with clash-verge-rev` 安装。首次登录、服务代理和家庭
+自建 Trojan 请先从菜单栏退出 Clash Verge，再勾选 `config-clash-travel`。
+输入节点链接和家庭域名后缀即可注册本地 Travel。已有配置和选择保持不变。
+按需勾选 `clash-verge-rev` 安装客户端。详见[本地配置初始化](CLASH-TRAVEL.md)。
+
+独立版 Tailscale 与 Clash Verge Rev 可用 `--with tailscale --with clash-verge-rev` 安装。首次登录、服务代理和家庭
 内网分流按 [Tailscale 与 Clash](TAILSCALE.md) 完成；接口配置按本机自动生成。
 
 Vicinae 可用 `--with vicinae` 安装。setup 链接仓库管理的 Script Commands，不会

@@ -115,11 +115,20 @@ See [[file:AGENTS.md][AGENTS.md]] before changing or applying this repository.
 
 * Tailscale outside home
 
-Open Clash Verge with the usual system proxy / TUN settings, then run
-=tailscale-travel=. It refreshes the current Tailscale interface in Clash,
-repairs the home subnet routes, and checks home DNS, Flame HTTPS and public
-HTTPS. Use =tailscale-travel --check= for read-only route/configuration checks.
-See [[file:docs/TAILSCALE.md][Tailscale and Clash]] for setup, backups and home-mode switching.
+For a new Mac, select =config-clash-travel= in =./setup.sh --apply=.
+Quit Clash Verge before setup. Enter the Trojan URI and private domain suffix
+at the hidden prompts. Setup registers a local =Travel= profile in Clash Verge.
+Existing selections are preserved. Open the app and select =Travel=.
+See [[file:docs/CLASH-TRAVEL.md][setup and verification]] for the optional app install and manual template.
+Run =python3 -B config/clash-travel/test_setup.py= to test with sample data.
+
+The following steps apply to Macs configured with standalone fallback.
+
+Open Clash Verge with Rule mode, TUN and System Proxy enabled. The embedded
+Tailscale node connects on demand. At home quit Clash Verge from its menu.
+Check with =python3 ~/.dotfiles/config/tailscale/embedded.py --check=.
+Use =tailscale-travel --legacy= outside home to return to standalone tailscaled.
+See [[file:docs/TAILSCALE.md][Tailscale and Clash]] for migration, backup and rollback.
 
 * Window tools
 

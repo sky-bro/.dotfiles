@@ -63,6 +63,7 @@ config_components=(
   'config-security:off:SSH, GnuPG and Git identity'
   'config-claude:off:Claude Code settings'
   'config-tools:on:Pass, Vicinae, Tailscale and window tools'
+  'config-clash-travel:off:Register Travel in Clash Verge (Trojan + Tailscale, quit app first)'
   'config-copyq:off:CopyQ settings and commands'
 )
 
@@ -224,6 +225,17 @@ if $apply && [[ -n "$selected_brewfile" ]]; then
         -u HOMEBREW_CORE_GIT_REMOTE \
         brew bundle --file "$brewfile"
   )
+fi
+
+if is_selected config-clash-travel; then
+  clash_action=--check
+  if $apply; then
+    clash_action=--reuse
+    if $interactive; then
+      clash_action=--init
+    fi
+  fi
+  python3 -B "$repo_dir/config/clash-travel/setup.py" "$clash_action"
 fi
 
 if is_selected shell-plugins; then

@@ -1,7 +1,7 @@
 # Clash Verge 与 Tailscale
 
 外出时用 Clash 处理公网分流，私网和 MagicDNS 走 Tailscale，不启用出口节点。
-新电脑可参考 [Mihomo 内置节点文档](https://wiki.metacubex.one/config/proxies/tailscale/)。本页介绍 macOS 上已有独立客户端时的迁移与回退。
+新电脑使用自建 Trojan 时，先看[两项输入初始化](CLASH-TRAVEL.md)。新电脑可参考 [Mihomo 内置节点文档](https://wiki.metacubex.one/config/proxies/tailscale/)。本页介绍 macOS 上已有独立客户端时的迁移与回退。
 两种方式不要同时接管相同路由。请在本机终端操作，切换会短暂重建 TUN。
 
 ## 本机专用参数

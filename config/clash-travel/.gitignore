@@ -1,0 +1,8 @@
+# Allow only the portable template, guide and tests.
+*
+!.gitignore
+!README.md
+!Script.js
+!test.cjs
+!setup.py
+!test_setup.py
